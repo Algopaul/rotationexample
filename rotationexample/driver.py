@@ -1,5 +1,6 @@
 import logging
 import time
+from pathlib import Path
 
 import h5py
 import humanize
@@ -58,15 +59,20 @@ def main(cfg: Config) -> None:
   # Initialization
   x = jnp.linspace(-jnp.pi, jnp.pi, cfg.n_modes, endpoint=False)
   X, Y = jnp.meshgrid(x, x, indexing='ij')
-  field = jnp.exp(-80 * ((X - 1.0)**2 + Y**2))
+  field = jnp.exp(-cfg.initial_sharpness * ((X - cfg.initial_radius)**2 + Y**2))
 
   # Simulation
   _, fields = jax.lax.scan(body_fun, field, jnp.arange(cfg.n_timesteps))
 
   # Storage
-  fields = jnp.permute_dims(fields, (1, 2, 0))
-  fields = jnp.reshape(fields, (-1, cfg.n_timesteps))
+  if cfg.storage.store_flat:
+    fields = jnp.permute_dims(fields, (1, 2, 0))
+    fields = jnp.reshape(fields, (-1, cfg.n_timesteps))
+  else:
+    if cfg.storage.split_trajectory > 0:
+      fields = jnp.stack(jnp.array_split(fields, cfg.storage.split_trajectory))
 
+  Path(cfg.outfile).parent.mkdir(parents=True, exist_ok=True)
   with h5py.File(cfg.outfile, 'w') as f:
     f.create_dataset('data', data=fields)
 
