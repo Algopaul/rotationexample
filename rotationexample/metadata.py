@@ -17,10 +17,3 @@ def get_git_info(path="."):
         "git_remote": "unknown",
         "git_dirty": "unknown",
     }
-
-
-# Example
-info = get_git_info()
-print(info["git_commit"])
-print(info["git_remote"])
-print(info["git_dirty"])  # True if uncommitted changes present
