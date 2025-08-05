@@ -12,6 +12,7 @@ from omegaconf import OmegaConf
 
 from rotationexample.config import Config
 from rotationexample.derivs import periodic_ddx, periodic_ddy
+from rotationexample.metadata import get_git_info
 
 jax.config.update('jax_enable_x64', True)
 
@@ -46,6 +47,7 @@ def get_rk(rhs, dt):
 
 @hydra.main(version_base=None, config_name='config', config_path='../conf')
 def main(cfg: Config) -> None:
+  print(get_git_info())
   t0 = time.time()
   logging.info("\n%s", OmegaConf.to_yaml(cfg))
   rhs = get_rhs(cfg)
@@ -75,6 +77,12 @@ def main(cfg: Config) -> None:
   Path(cfg.outfile).parent.mkdir(parents=True, exist_ok=True)
   with h5py.File(cfg.outfile, 'w') as f:
     f.create_dataset('data', data=fields)
+
+    git_info = get_git_info()
+    for k, v in git_info.items():
+      f.attrs[k] = str(v)
+
+    f.attrs['hydra_config'] = OmegaConf.to_yaml(cfg)
 
   if cfg.plot_every > 0:
     for i in range(0, cfg.n_timesteps, cfg.plot_every):

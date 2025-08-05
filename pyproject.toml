@@ -15,6 +15,7 @@ dependencies = [
   "humanize",
   "pandas",
   "seaborn",
+  "gitpython",
 ]
 
 [project.optional-dependencies]
